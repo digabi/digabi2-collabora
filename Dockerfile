@@ -4,10 +4,13 @@ COPY coolwsd.xml /etc/coolwsd/coolwsd.xml
 COPY start.sh /start.sh
 
 # CODE 26.04 is distroless and ships no shell. Busybox provides only the
-# commands used below and by start.sh, including wget.
+# commands used below and by start.sh.
 USER root
 COPY --from=busybox:1.37.0-musl /bin/busybox /bin/busybox
-RUN ["/bin/busybox", "sh", "-c", "cd /bin && for cmd in sh sed cp chmod sleep mkdir chown rm wget; do /bin/busybox ln -s busybox \"$cmd\"; done"]
+RUN ["/bin/busybox", "sh", "-c", "cd /bin && for cmd in sh sed cp chmod sleep mkdir chown rm; do /bin/busybox ln -s busybox \"$cmd\"; done"]
+
+# Companion-app healthchecks invoke curl. This BusyBox build has no curl applet.
+COPY --from=ghcr.io/tarampampam/curl:8.16.0 /bin/curl /bin/curl
 
 # start.sh runs as the cool user. It writes proof keys and sed -i temp files
 # into root-owned /etc/coolwsd, and the public key into /mnt/wopi-proof.
