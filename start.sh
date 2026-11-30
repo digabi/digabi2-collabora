@@ -3,23 +3,15 @@
 set -eu
 
 # Determine own port and update that into coolwsd.xml.
-# wget comes from busybox; the distroless image has no curl.
+# --retry alone ignores connection refused, which is what happens while ktpjs is still starting.
 echo "Attempting to connect to KTP apps API to obtain own port number"
 
-SELF_PORT=""
-attempt=0
-while [ "$attempt" -lt 10 ]; do
-  attempt=$((attempt + 1))
-  if SELF_PORT="$(wget -q -T 5 -O - "http://ktpjs:${KTP_REST_PORT}/apps/collabora/port")" && [ -n "$SELF_PORT" ]; then
-    break
-  fi
-  SELF_PORT=""
-  if [ "$attempt" -lt 10 ]; then
-    sleep 1
-  fi
-done
-
-if [ -z "$SELF_PORT" ]; then
+if ! SELF_PORT="$(curl --silent --fail --show-error \
+  --connect-timeout 5 \
+  --retry 9 \
+  --retry-delay 1 \
+  --retry-all-errors \
+  "http://ktpjs:${KTP_REST_PORT}/apps/collabora/port")" || [ -z "$SELF_PORT" ]; then
   echo "Failed to obtain port number from KTP apps API" >&2
   exit 1
 fi
